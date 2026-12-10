@@ -1,0 +1,1538 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lernquiz – Prüfungscoach</title>
+<style>
+:root {
+  --blue: #1769aa;
+  --blue-dark: #104d80;
+  --blue-light: #eaf4fc;
+  --green: #218653;
+  --green-light: #e8f6ee;
+  --red: #c53b43;
+  --red-light: #fff0f0;
+  --gold: #e6a700;
+  --ink: #1c2b39;
+  --muted: #687887;
+  --line: #e3eaf0;
+  --bg: #f3f6f9;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: Arial, Helvetica, sans-serif;
+}
+.topbar {
+  background: linear-gradient(120deg, #12558c, #1979bd);
+  color: white; padding: 24px 20px 30px;
+}
+.topbar-inner { max-width: 1050px; margin: auto; }
+.brand { font-size: 13px; letter-spacing: 1.5px; text-transform: uppercase; opacity: .85; font-weight: 700; }
+.topbar h1 { margin: 9px 0 5px; font-size: clamp(25px, 4vw, 34px); }
+.topbar p { margin: 0; opacity: .9; }
+.page { max-width: 1050px; margin: -16px auto 45px; padding: 0 18px; }
+.panel {
+  background: white; border-radius: 17px; padding: 23px;
+  box-shadow: 0 8px 28px #18364b12; border: 1px solid #eaf0f5;
+}
+.overview { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+.stat { background: white; border: 1px solid var(--line); border-radius: 13px; padding: 15px 17px; }
+.stat strong { display: block; font-size: 25px; margin-bottom: 4px; }
+.stat span { color: var(--muted); font-size: 13px; }
+.category-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; }
+.category-card {
+  text-align: left; border: 1px solid var(--line); background: white; border-radius: 15px;
+  padding: 19px; cursor: pointer; transition: .18s; color: var(--ink); min-height: 145px;
+}
+.category-card:hover { border-color: var(--blue); transform: translateY(-2px); box-shadow: 0 7px 18px #1769aa16; }
+.category-card .topline { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+.category-icon { width: 39px; height:39px; display:grid; place-items:center; border-radius:12px; background:var(--blue-light); font-size:20px; }
+.count { font-size: 13px; font-weight:700; color:var(--blue); background:var(--blue-light); border-radius:20px; padding:6px 10px; }
+.category-card h2 { font-size:17px; margin:13px 0 5px; }
+.category-card p { color:var(--muted); font-size:13px; line-height:1.45; margin:0; }
+.category-card.exam { border-color:#f1d88d; background:linear-gradient(135deg,#fffdf6,#fff); }
+.category-card.exam .category-icon { background:#fff4d5; }
+.category-card.exam .count { background:#fff4d5; color:#946800; }
+.view-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:18px; }
+.view-head h2 { margin:0; font-size:22px; }
+.subtle { color:var(--muted); font-size:13px; }
+button { font:inherit; }
+.secondary, .primary {
+  border:0; border-radius:9px; padding:11px 15px; cursor:pointer; font-weight:700;
+}
+.secondary { background:#edf2f6; color:#304658; }
+.primary { background:var(--blue); color:white; }
+.primary:hover { background:var(--blue-dark); }
+.secondary:hover { background:#e1e9ef; }
+.question-list { display:grid; gap:9px; }
+.question-row {
+  width:100%; border:1px solid var(--line); background:white; border-radius:11px;
+  padding:14px 15px; display:flex; align-items:center; gap:12px; text-align:left; cursor:pointer;
+}
+.question-row:hover { border-color:var(--blue); background:#fbfdff; }
+.q-number { width:34px; height:34px; flex:0 0 34px; display:grid; place-items:center; border-radius:9px; background:#eef3f7; color:#496174; font-weight:700; font-size:13px; }
+.q-title { flex:1; line-height:1.4; font-size:14px; }
+.q-arrow { color:#8b9aa6; font-size:20px; }
+.empty { text-align:center; padding:35px 15px; color:var(--muted); }
+.empty strong { display:block; color:var(--ink); font-size:18px; margin-bottom:7px; }
+.quiz-meta { display:flex; justify-content:space-between; gap:10px; color:var(--muted); font-size:13px; margin-bottom:12px; }
+.progress-track { height:8px; background:#e9eef2; border-radius:20px; overflow:hidden; margin-bottom:22px; }
+.progress-fill { height:100%; background:var(--blue); width:0; transition:width .2s; }
+.question-text { font-size:20px; line-height:1.5; margin:0 0 20px; }
+.answers { display:grid; gap:10px; }
+.answer {
+  display:flex; align-items:flex-start; gap:12px; width:100%; text-align:left;
+  padding:14px; border:1.5px solid #dce5ec; background:white; border-radius:11px;
+  cursor:pointer; line-height:1.45; color:var(--ink);
+}
+.answer:hover:not(:disabled) { border-color:var(--blue); background:#f7fbff; }
+.answer .letter { width:27px; height:27px; flex:0 0 27px; display:grid; place-items:center; border-radius:8px; background:#edf2f6; font-weight:700; font-size:13px; }
+.answer.selected { border-color:var(--blue); background:var(--blue-light); }
+.answer.correct { border-color:var(--green); background:var(--green-light); }
+.answer.correct .letter { background:#ccebd8; color:#176b3e; }
+.answer.wrong { border-color:var(--red); background:var(--red-light); }
+.answer.wrong .letter { background:#ffdada; color:#a52c34; }
+.answer:disabled { cursor:default; opacity:1; }
+.feedback { min-height:25px; margin:15px 0 0; font-weight:700; font-size:14px; }
+.feedback.good { color:var(--green); }
+.feedback.bad { color:var(--red); }
+.quiz-actions { display:flex; justify-content:space-between; gap:10px; margin-top:22px; }
+.result-box { text-align:center; padding:12px 0 4px; }
+.result-circle {
+  width:130px; height:130px; border-radius:50%; margin:10px auto 18px;
+  display:grid; place-items:center; background:var(--blue-light); color:var(--blue);
+  font-size:31px; font-weight:800; border:8px solid #d4e9f9;
+}
+.result-box h2 { margin:8px 0; }
+.result-box p { color:var(--muted); }
+.result-stats { display:flex; justify-content:center; gap:25px; margin:20px 0; }
+.result-stats strong { display:block; font-size:22px; }
+.result-stats span { font-size:12px; color:var(--muted); }
+.wrong-review { text-align:left; margin-top:24px; border-top:1px solid var(--line); padding-top:18px; }
+.wrong-review h3 { font-size:16px; }
+.review-item { padding:11px 0; border-bottom:1px solid var(--line); font-size:13px; line-height:1.5; }
+.review-item strong { color:var(--red); }
+.hidden { display:none !important; }
+@media (max-width:650px) {
+  .overview { grid-template-columns:1fr 1fr; }
+  .overview .stat:last-child { grid-column:1 / -1; }
+  .category-grid { grid-template-columns:1fr; }
+  .panel { padding:17px; }
+  .view-head { align-items:flex-start; }
+  .question-text { font-size:18px; }
+  .result-stats { gap:15px; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">Dein persönlicher Prüfungscoach</div>
+    <h1>Bereit für die Prüfung?</h1>
+    <p>Lerne Schritt für Schritt und behalte deinen Fortschritt im Blick.</p>
+  </div>
+</header>
+
+<main class="page">
+  <section id="home">
+    <div class="overview">
+      <div class="stat"><strong id="statTotal">100</strong><span>Fragen insgesamt</span></div>
+      <div class="stat"><strong id="statLearned">0</strong><span>Richtig gelernt</span></div>
+      <div class="stat"><strong id="statProgress">0 %</strong><span>Lernfortschritt</span></div>
+    </div>
+    <div class="category-grid">
+      <button class="category-card" onclick="openCategory('learn')">
+        <div class="topline"><span class="category-icon">📘</span><span class="count" id="countLearn">0</span></div>
+        <h2>1. Noch unbeantwortete Fragen</h2>
+        <p>Hier findest du ausschließlich Fragen, die du noch nie beantwortet hast.</p>
+      </button>
+      <button class="category-card" onclick="openCategory('correct')">
+        <div class="topline"><span class="category-icon">✓</span><span class="count" id="countCorrect">0</span></div>
+        <h2>2. Richtig beantwortete Fragen</h2>
+        <p>Hier findest du alle Fragen, die du bereits richtig gelöst hast.</p>
+      </button>
+      <button class="category-card" onclick="openCategory('wrong')">
+        <div class="topline"><span class="category-icon">↻</span><span class="count" id="countWrong">0</span></div>
+        <h2>3. Falsch beantwortete Fragen</h2>
+        <p>Übe deine Fehler erneut. Bei einer richtigen Antwort gelten sie als gelernt.</p>
+      </button>
+      <button class="category-card exam" onclick="startExam()">
+        <div class="topline"><span class="category-icon">📝</span><span class="count">30 Fragen</span></div>
+        <h2>4. Prüfungssimulation</h2>
+        <p>Beantworte 30 zufällig ausgewählte Fragen unter Prüfungsbedingungen.</p>
+      </button>
+      <button class="category-card" onclick="openCategory('examWrong')">
+        <div class="topline"><span class="category-icon">🎯</span><span class="count" id="countExamWrong">0</span></div>
+        <h2>5. Prüfungsfehler</h2>
+        <p>Alle Fragen, die du in einer Prüfungssimulation falsch beantwortet hast.</p>
+      </button>
+    </div>
+  </section>
+
+  <section id="categoryView" class="panel hidden">
+    <div class="view-head">
+      <div><div class="subtle" id="categoryEyebrow">FRAGENÜBERSICHT</div><h2 id="categoryTitle"></h2></div>
+      <button class="secondary" onclick="goHome()">← Übersicht</button>
+    </div>
+    <div class="subtle" id="categoryDescription" style="margin-bottom:16px"></div>
+    <div class="question-list" id="questionList"></div>
+  </section>
+
+  <section id="practiceView" class="panel hidden">
+    <div class="view-head">
+      <div><div class="subtle" id="practiceMode">LERNMODUS</div><h2 id="practiceHeading">Frage</h2></div>
+      <button class="secondary" onclick="cancelPractice()">✕ Abbrechen</button>
+    </div>
+    <div class="quiz-meta"><span id="practiceCounter"></span><span id="practiceScore"></span></div>
+    <div class="progress-track"><div class="progress-fill" id="practiceProgress"></div></div>
+    <h3 class="question-text" id="questionText"></h3>
+    <div class="answers" id="answerOptions"></div>
+    <div class="feedback" id="practiceFeedback" aria-live="polite"></div>
+    <div class="quiz-actions">
+      <button class="secondary" id="practiceBack" onclick="previousPractice()">Zurück</button>
+      <button class="primary" id="practiceNext" onclick="nextPractice()">Weiter</button>
+    </div>
+  </section>
+
+  <section id="examView" class="panel hidden">
+    <div class="view-head">
+      <div><div class="subtle">PRÜFUNGSSIMULATION</div><h2 id="examHeading">Deine Prüfung</h2></div>
+      <button class="secondary" onclick="cancelExam()">Abbrechen</button>
+    </div>
+    <div class="quiz-meta"><span id="examCounter"></span><span>30 Fragen</span></div>
+    <div class="progress-track"><div class="progress-fill" id="examProgress"></div></div>
+    <h3 class="question-text" id="examQuestion"></h3>
+    <div class="answers" id="examAnswers"></div>
+    <div class="feedback" id="examFeedback" aria-live="polite"></div>
+    <div class="quiz-actions">
+      <button class="secondary" id="examBack" onclick="previousExam()">Zurück</button>
+      <button class="primary" id="examNext" onclick="nextExam()">Weiter</button>
+    </div>
+  </section>
+
+  <section id="examResult" class="panel hidden">
+    <div class="result-box">
+      <div class="subtle">PRÜFUNGSERGEBNIS</div>
+      <div class="result-circle" id="resultPercent">0 %</div>
+      <h2 id="resultHeading">Prüfung abgeschlossen</h2>
+      <p id="resultSummary"></p>
+      <div class="result-stats">
+        <div><strong id="resultCorrect">0</strong><span>Richtig</span></div>
+        <div><strong id="resultIncorrect">0</strong><span>Falsch</span></div>
+        <div><strong>30</strong><span>Gesamt</span></div>
+      </div>
+      <button class="primary" onclick="goHome()">Zur Startseite</button>
+      <button class="secondary" style="margin-left:7px" onclick="startExam()">Neue Prüfung</button>
+    </div>
+    <div class="wrong-review" id="examWrongReview"></div>
+  </section>
+</main>
+
+<script>
+const questions = [
+    {
+        "question": "Eine Forscherin vermutet: „Studierende, die mehr als 8 Stunden schlafen, berichten weniger Stress als Studierende, die höchstens 8 Stunden schlafen.“ Was für eine Hypothese liegt vor?",
+        "answers": [
+            "Ungerichtete Hypothese",
+            "Gerichtete Hypothese",
+            "Nullhypothese",
+            "Deskriptive Aussage"
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Welche Aussage ist eine ungerichtete Hypothese?",
+        "answers": [
+            "Personen mit mehr Bewegung berichten weniger Stress.",
+            "Personen mit mehr Bewegung berichten mehr Stress.",
+            "Bewegungsumfang und Stress hängen zusammen.",
+            "Bewegungsumfang hat keinen Zusammenhang mit Stress."
+        ],
+        "correct": 2
+    },
+    {
+        "question": "Eine Studie untersucht, ob Musik beim Lernen die Prüfungsleistung beeinflusst. Welche Aussage entspricht am ehesten H₀?",
+        "answers": [
+            "Musik verbessert die Prüfungsleistung.",
+            "Musik verschlechtert die Prüfungsleistung.",
+            "Musik und Prüfungsleistung stehen in keinem Zusammenhang bzw. unterscheiden sich nicht systematisch.",
+            "Musik ist praktisch irrelevant."
+        ],
+        "correct": 2
+    },
+    {
+        "question": "Welche Aussage beschreibt H₁ am besten?",
+        "answers": [
+            "Es gibt keinen systematischen Effekt.",
+            "Es gibt einen erwarteten Effekt oder Zusammenhang.",
+            "Die Stichprobe ist identisch mit der Population.",
+            "Der p-Wert muss größer als .05 sein."
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Eine Psychologin erwartet, dass ein Achtsamkeitstraining die Prüfungsangst reduziert. Welche Variable ist die unabhängige Variable?",
+        "answers": [
+            "Prüfungsangst",
+            "Teilnahme am Achtsamkeitstraining",
+            "Prüfungsnote",
+            "Stichprobengröße"
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Eine Psychologin erwartet, dass ein Achtsamkeitstraining die Prüfungsangst reduziert. Prüfungsangst ist…",
+        "answers": [
+            "Prädiktor",
+            "unabhängigen Variable",
+            "abhängigen Variable",
+            "Kontrollwert"
+        ],
+        "correct": 2
+    },
+    {
+        "question": "Eine Untersuchung analysiert, ob tägliche Bildschirmzeit die Schlafdauer vorhersagt. Welche Zuordnung ist korrekt?",
+        "answers": [
+            "Bildschirmzeit = AV; Schlafdauer = UV",
+            "Bildschirmzeit = UV; Schlafdauer = AV",
+            "Beide sind AV",
+            "Beide sind Kontrollvariablen"
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Eine Studie untersucht den Zusammenhang zwischen Lernzeit und Prüfungsleistung und berücksichtigt zusätzlich die Anzahl der Stunden Schlaf pro Nacht. Warum könnte Schlaf als Kontrollvariable aufgenommen werden?",
+        "answers": [
+            "Weil Schlaf möglicherweise ebenfalls mit der Prüfungsleistung zusammenhängt.",
+            "Weil Kontrollvariablen immer die wichtigste Variable sind.",
+            "Weil Schlaf keine Variable sein kann.",
+            "Weil dadurch der p-Wert automatisch kleiner wird."
+        ],
+        "correct": 0
+    },
+    {
+        "question": "Eine Forscherin stellt fest, dass ein abstraktes Merkmal wie „Selbstvertrauen“ nicht direkt beobachtbar ist. Sie entwickelt einen Fragebogen mit 10 Aussagen und berechnet daraus einen Summenscore. Was hat sie durchgeführt?",
+        "answers": [
+            "Standardisierung",
+            "Operationalisierung",
+            "Sampling Variation",
+            "Inferenzstatistik"
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Welche Kombination beschreibt eine sinnvolle Operationalisierung?",
+        "answers": [
+            "Motivation → standardisierter Fragebogen → Motivationsscore",
+            "Motivation → p-Wert → Mittelwert",
+            "Motivation → Population → Konfidenzintervall",
+            "Motivation → Residuum → Standardfehler O ⑧"
+        ],
+        "correct": 0
+    },
+    {
+        "question": "Ein Fragebogen erfasst „Arbeitszufriedenheit“ mit 12 Aussagen. Aus den Antworten wird ein Mittelwertscore gebildet. Was ist der Mittelwertscore?",
+        "answers": [
+            "Das Konstrukt selbst",
+            "Der konkrete Messwert",
+            "Die Population",
+            "Die Hypothese"
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Eine Forscherin verwendet die Kategorien „nie“, „selten“, „manchmal“, „oft“, „immer“ für die Häufigkeit sportlicher Aktivität. Welches Skalenniveau liegt am ehesten vor?",
+        "answers": [
+            "Nominal",
+            "Ordinal",
+            "Intervall",
+            "Verhältnis"
+        ],
+        "correct": 2
+    },
+    {
+        "question": "Welche Variable ist nominalskaliert?",
+        "answers": [
+            "Zufriedenheit von 1 bis 5",
+            "Temperatur in °C",
+            "Verkehrsmittel zur Universität",
+            "Körpergewicht in kg"
+        ],
+        "correct": 2
+    },
+    {
+        "question": "Welche Variable ist ordinalskaliert?",
+        "answers": [
+            "Monatliches Einkommen",
+            "Rangplatz in einem Wettbewerb",
+            "Alter in Jahren",
+            "Reaktionszeit in Millisekunden"
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Eine Temperatur von 20 °C ist um 10 °C höher als eine Temperatur von 10 °C. Warum ist die Celsius-Skala trotzdem keine Verhältnisskala?",
+        "answers": [
+            "Weil Temperatur nicht numerisch ist.",
+            "Weil die Kategorien nicht geordnet sind.",
+            "Weil kein sinnvoller absoluter Nullpunkt vorliegt.",
+            "Weil die Abstände unterschiedlich groß sind."
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Welche Variable ist verhältnisskaliert? ⑨ ·",
+        "answers": [
+            "Studienfach",
+            "Zufriedenheitsstufe",
+            "Rangplatz",
+            "Anzahl der Krankheitstage"
+        ],
+        "correct": 3
+    },
+    {
+        "question": "Eine Universität möchte wissen, welches Studienfach am häufigsten gewählt wird. Welcher Kennwert ist dafür am geeignetsten?",
+        "answers": [
+            "Mean",
+            "Median",
+            "Modus",
+            "Standardabweichung"
+        ],
+        "correct": 2
+    },
+    {
+        "question": "Eine Variable besteht aus den Kategorien „Bachelor“, „Master“ und „Doktorat“. Welche Aussage ist korrekt?",
+        "answers": [
+            "Das Skalenniveau ist nominal.",
+            "Das Skalenniveau ist Verhältnis.",
+            "Der Mittelwert ist besonders sinnvoll.",
+            "Die Kategorien haben zwingend gleiche Abstände."
+        ],
+        "correct": 0
+    },
+    {
+        "question": "Welche Aussage über eine Ordinalskala ist korrekt?",
+        "answers": [
+            "Die Reihenfolge ist interpretierbar, gleiche Abstände müssen aber nicht gegeben sein.",
+            "Es gibt keinen Unterschied zwischen den Kategorien.",
+            "Ein absoluter Nullpunkt ist zwingend vorhanden.",
+            "Nur nominale Kennwerte sind zulässig."
+        ],
+        "correct": 0
+    },
+    {
+        "question": "Welche Variable erlaubt sinnvoll interpretierbare Verhältnisse, weil ein sinnvoller Nullpunkt vorhanden ist?",
+        "answers": [
+            "Temperatur in °C",
+            "Rangplatz",
+            "Schlafdauer in Stunden",
+            "Studienzufriedenheit auf einer 5-Punkt-Skala"
+        ],
+        "correct": 2
+    },
+    {
+        "question": "Eine Forscherin möchte zunächst nur beschreiben, wie die Werte in ihrer Stichprobe verteilt sind, ohne auf eine Population zu schließen. Welche Art von Statistik verwendet sie?",
+        "answers": [
+            "Deskriptive Statistik",
+            "Inferenzstatistik",
+            "Hypothesentest",
+            "Sampling Error A a O"
+        ],
+        "correct": 0
+    },
+    {
+        "question": "Welche Frage ist eine typische deskriptive Frage?",
+        "answers": [
+            "Wie stark schwankt der Mittelwert über hypothetisch wiederholte Stichproben?",
+            "Wie hoch ist der durchschnittliche Stresswert in unserer Stichprobe?",
+            "Ist der Populationsparameter signifikant?",
+            "Wie wahrscheinlich ist H₀?"
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Bei folgenden Testwerten soll der arithmetische Mittelwert berechnet werden: 8 | 12 | 15 | 10 | 5 Welcher Wert ist korrekt?",
+        "answers": [
+            "8",
+            "10",
+            "12",
+            "15"
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Ein Datensatz enthält die Werte: 14 | 18 | 20 | 22 | 26 Wie groß ist der Mittelwert?",
+        "answers": [
+            "18",
+            "19",
+            "20",
+            "22"
+        ],
+        "correct": 2
+    },
+    {
+        "question": "Ein Mittelwert von 72 Punkten bedeutet:",
+        "answers": [
+            "Jeder Teilnehmer erzielte 72 Punkte.",
+            "72 ist zwingend der häufigste Wert.",
+            "Die Summe der Werte geteilt durch die Anzahl der Beobachtungen ergibt 72.",
+            "Mindestens die Hälfte der Personen erzielte genau 72 Punkte."
+        ],
+        "correct": 3
+    },
+    {
+        "question": "Welche Formel beschreibt den arithmetischen Mittelwert?",
+        "answers": [
+            "Maximum − Minimum",
+            "Q3 − Q1",
+            "Σxᵢ / n",
+            "SS / (n − 1) ⑧"
+        ],
+        "correct": 2
+    },
+    {
+        "question": "Ein Datensatz lautet: 12 | 15 | 9 | 14 | 10 Wie groß ist der Mittelwert?",
+        "answers": [
+            "10",
+            "11",
+            "12",
+            "13"
+        ],
+        "correct": 2
+    },
+    {
+        "question": "Welche Aussage über den Mittelwert ist korrekt?",
+        "answers": [
+            "Er verwendet nur den größten und kleinsten Wert.",
+            "Er berücksichtigt alle beobachteten Werte.",
+            "Er ist immer identisch mit dem Median.",
+            "Er kann nur bei ordinalen Daten verwendet werden."
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Welche Situation spricht besonders für die Verwendung des Medians?",
+        "answers": [
+            "Nominale Kategorien wie Studienfächer",
+            "Eine stark schiefe Einkommensverteilung mit wenigen extrem hohen Einkommen",
+            "Eine symmetrische Verteilung ohne Ausreißer",
+            "Die Frage nach der häufigsten Kategorie"
+        ],
+        "correct": 2
+    },
+    {
+        "question": "Welche Zahl ist der Median der folgenden Daten? 11 | 4 | 7 | 15 | 9",
+        "answers": [
+            "7",
+            "8",
+            "9",
+            "11"
+        ],
+        "correct": 2
+    },
+    {
+        "question": "Welche Zahl ist der Median? 8 | 2 | 10 | 6 | 4 | 12",
+        "answers": [
+            "4",
+            "5",
+            "6",
+            "7 · A"
+        ],
+        "correct": 3
+    },
+    {
+        "question": "Warum kann der Median bei einer geraden Anzahl von Beobachtungen ein Wert sein, der gar nicht im Datensatz vorkommt?",
+        "answers": [
+            "Weil der Median immer gerundet wird.",
+            "Weil die beiden mittleren Werte gemittelt werden.",
+            "Weil nur die Extremwerte berücksichtigt werden.",
+            "Weil der Median dasselbe wie die Varianz ist."
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Welcher Kennwert ist am geeignetsten für die Frage: „Welche Schuhgröße kommt in einer Gruppe am häufigsten vor?“",
+        "answers": [
+            "Mean",
+            "Median",
+            "Modus",
+            "IQR"
+        ],
+        "correct": 2
+    },
+    {
+        "question": "Bei den Antworten „Psychologie, Biologie, Psychologie, Soziologie, Biologie, Psychologie“ ist der Modus:",
+        "answers": [
+            "Biologie",
+            "Psychologie",
+            "Soziologie",
+            "nicht bestimmbar"
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Ein Datensatz hat dieselbe durchschnittliche Prüfungsleistung wie ein zweiter Datensatz, ist aber wesentlich breiter verteilt. Welche zusätzliche Information wird hier benötigt?",
+        "answers": [
+            "Ein Streuungsmaß",
+            "Ein zweiter Mittelwert",
+            "Ein weiterer Modus",
+            "Ein neues Skalenniveau"
+        ],
+        "correct": 0
+    },
+    {
+        "question": "Gruppe A erzielt: 48 | 49 | 50 | 51 | 52 Gruppe B erzielt: 20 | 40 | 50 | 60 | 80 Beide Gruppen haben denselben Mittelwert. Welche Aussage ist richtig? O",
+        "answers": [
+            "Die Gruppen weisen zwangsläufig dieselbe Streuung auf.",
+            "Gruppe B ist stärker gestreut.",
+            "Gruppe A hat den höheren Median.",
+            "Gruppe B hat keinen Mittelwert."
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Welche Aussage beschreibt die Streuung am besten?",
+        "answers": [
+            "Sie beschreibt, wie häufig eine Kategorie vorkommt.",
+            "Sie beschreibt, wie weit Werte voneinander bzw. vom Zentrum entfernt liegen.",
+            "Sie beschreibt ausschließlich den Mittelwert.",
+            "Sie beschreibt nur die Richtung eines Zusammenhangs."
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Ein Datensatz reicht von 14 bis 37. Wie groß ist die Range?",
+        "answers": [
+            "14",
+            "23",
+            "37",
+            "51"
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Welche Information verwendet die Range ausschließlich?",
+        "answers": [
+            "Median und Mittelwert",
+            "Q1 und Q3",
+            "Minimum und Maximum",
+            "Alle Beobachtungen"
+        ],
+        "correct": 2
+    },
+    {
+        "question": "Warum kann die Range durch einen einzelnen Ausreißer stark beeinflusst werden?",
+        "answers": [
+            "Weil sie nur den mittleren Bereich betrachtet.",
+            "Weil sie direkt vom Minimum und Maximum abhängt.",
+            "Weil sie durch den Median berechnet wird.",
+            "Weil sie keine Extremwerte berücksichtigt."
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Welche Aussage beschreibt Q2 korrekt?",
+        "answers": [
+            "Q2 entspricht dem 25%-Punkt.",
+            "Q2 entspricht dem 50%-Punkt und damit dem Median.",
+            "Q2 entspricht dem 75%-Punkt.",
+            "Q2 entspricht der Range."
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Welche Aussage beschreibt Q1 korrekt?",
+        "answers": [
+            "25 % der Werte liegen ungefähr darunter.",
+            "50 % der Werte liegen darunter.",
+            "75 % der Werte liegen darunter.",
+            "Q1 ist immer der kleinste Wert."
+        ],
+        "correct": 0
+    },
+    {
+        "question": "Welche Aussage beschreibt Q3 korrekt?",
+        "answers": [
+            "Es ist der 25%-Punkt.",
+            "Es ist der 50%-Punkt.",
+            "Es ist der 75%-Punkt.",
+            "Es ist der höchste Wert."
+        ],
+        "correct": 2
+    },
+    {
+        "question": "Was beschreibt der IQR?",
+        "answers": [
+            "Die Differenz zwischen Maximum und Minimum",
+            "Die mittleren 50 % der Daten",
+            "Die durchschnittliche quadrierte Abweichung",
+            "Den Abstand einer Beobachtung von ihrer Vorhersage"
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Wie lautet die Formel für den IQR?",
+        "answers": [
+            "Q1 − Q3",
+            "Q3 + Q1",
+            "Q3 − Q1",
+            "Maximum − Minimum"
+        ],
+        "correct": 2
+    },
+    {
+        "question": "Für einen Datensatz wurden Q1 = 32 und Q3 = 47 bestimmt. Wie groß ist der IQR?",
+        "answers": [
+            "15",
+            "32",
+            "47",
+            "79"
+        ],
+        "correct": 0
+    },
+    {
+        "question": "Welche Streuungskennzahl ist gegenüber einem einzelnen extrem hohen Wert typischerweise robuster?",
+        "answers": [
+            "Range",
+            "IQR",
+            "SS",
+            "Standardabweichung"
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Ein Unternehmen misst die Bearbeitungszeit von 11 Mitarbeitenden: 18 | 20 | 21 | 22 | 24 | 25 | 27 | 29 | 31 | 36 | 50 Welcher Wert ist Q2?",
+        "answers": [
+            "22",
+            "24",
+            "25",
+            "27"
+        ],
+        "correct": 2
+    },
+    {
+        "question": "Ein Unternehmen misst die Bearbeitungszeit von 11 Mitarbeitenden: 18 | 20 | 21 | 22 | 24 | 25 | 27 | 29 | 31 | 36 | 50: Welche Kombination aus Q1 und Q3 ist korrekt?",
+        "answers": [
+            "Q1 = 21 und Q3 = 31",
+            "Q1 = 20 und Q3 = 36",
+            "Q1 = 22 und Q3 = 29",
+            "Q1 = 18 und Q3 = 50"
+        ],
+        "correct": 0
+    },
+    {
+        "question": "Ein Unternehmen misst die Bearbeitungszeit von 11 Mitarbeitenden: 18 | 20 | 21 | 22 | 24 | 25 | 27 | 29 | 31 | 36 | 50 Wie groß ist der IQR?",
+        "answers": [
+            "8",
+            "10",
+            "25",
+            "32"
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Ein Unternehmen misst die Bearbeitungszeit von 11 Mitarbeitenden: 18 | 20 | 21 | 22 | 24 | 25 | 27 | 29 | 31 | 36 | 50 Nun wird der höchste Wert 50 durch 500 ersetzt. Was passiert mit dem IQR wahrscheinlich?",
+        "answers": [
+            "Er wird zwingend zehnmal so groß.",
+            "Er verändert sich nicht, solange Q1 und Q3 gleich bleiben.",
+            "Er wird 0.",
+            "Er entspricht dann der Range."
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Der Mittelwert einer Variable beträgt 40. Eine Person hat einen Wert von 34. Wie groß ist ihre Abweichung vom Mittelwert?",
+        "answers": [
+            "−6",
+            "+6",
+            "6",
+            "74"
+        ],
+        "correct": 0
+    },
+    {
+        "question": "Der Mittelwert beträgt 75. Eine Person erzielt 82 Punkte. Welche Aussage ist korrekt?",
+        "answers": [
+            "Die Abweichung beträgt −7.",
+            "Die Abweichung beträgt +7.",
+            "Die Standardabweichung beträgt +7.",
+            "Der z-Wert beträgt automatisch +7."
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Warum kann man die Abweichungen vom Mittelwert nicht einfach addieren, um die Streuung zu bestimmen?",
+        "answers": [
+            "Weil Mittelwerte nie korrekt berechnet werden können.",
+            "Weil sich positive und negative Abweichungen gegenseitig aufheben können.",
+            "Weil negative Zahlen nicht addiert werden dürfen.",
+            "Weil die Anzahl der Beobachtungen unbekannt ist."
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Warum werden bei der SS die Abweichungen quadriert?",
+        "answers": [
+            "Damit die Werte wieder in Originaleinheiten vorliegen.",
+            "Damit nur negative Abweichungen berücksichtigt werden.",
+            "Damit sich positive und negative Abweichungen nicht gegenseitig aufheben.",
+            "Damit der Mittelwert größer wird."
+        ],
+        "correct": 2
+    },
+    {
+        "question": "Eine Stichprobe hat die Werte: 4 | 5 | 6 | 5 | 5 Wie groß ist SS?",
+        "answers": [
+            "0",
+            "1",
+            "2",
+            "5"
+        ],
+        "correct": 2
+    },
+    {
+        "question": "Welche Formel beschreibt die Sum of Squares?",
+        "answers": [
+            "Σxᵢ / n",
+            "Σ(xᵢ − x̄ )²",
+            "Q3 − Q1",
+            "s / √n"
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Eine Stichprobe hat SS = 20 und n = 5. Wie groß ist die Stichprobenvarianz?",
+        "answers": [
+            "4",
+            "5",
+            "10",
+            "20"
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Eine Stichprobe hat eine Varianz von 9. Wie groß ist die Standardabweichung?",
+        "answers": [
+            "3",
+            "9",
+            "18",
+            "81"
+        ],
+        "correct": 0
+    },
+    {
+        "question": "Warum ist die Standardabweichung oft leichter zu interpretieren als die Varianz?",
+        "answers": [
+            "Sie ist immer kleiner.",
+            "Sie liegt wieder in der ursprünglichen Maßeinheit.",
+            "Sie verwendet keine Abweichungen.",
+            "Sie entspricht immer dem Median."
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Welche Aussage beschreibt den Unterschied zwischen Varianz und Standardabweichung korrekt?",
+        "answers": [
+            "Die Standardabweichung ist das Quadrat der Varianz.",
+            "Die Varianz ist die Wurzel der Standardabweichung.",
+            "Die Standardabweichung ist die Quadratwurzel der Varianz.",
+            "Beide Kennwerte sind grundsätzlich identisch."
+        ],
+        "correct": 2
+    },
+    {
+        "question": "Warum hängt die SS auch von der Stichprobengröße ab?",
+        "answers": [
+            "Weil mit mehr Beobachtungen mehr Abweichungen aufsummiert werden.",
+            "Weil bei größeren Stichproben der Mittelwert immer steigt.",
+            "Weil die Standardabweichung bei größeren Stichproben immer 0 ist.",
+            "Weil die Range bei großen Stichproben nicht berechnet werden kann."
+        ],
+        "correct": 0
+    },
+    {
+        "question": "Welche Formel beschreibt die Stichprobenvarianz? &",
+        "answers": [
+            "s² = SS / (n − 1)",
+            "s² = SS / n²",
+            "s² = √SS",
+            "s² = Q3 − Q1"
+        ],
+        "correct": 0
+    },
+    {
+        "question": "Eine Stichprobe hat SS = 30 und n = 6. Wie groß ist s²?",
+        "answers": [
+            "5",
+            "6",
+            "7,5",
+            "30"
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Eine Stichprobe hat s² = 16. Welche Standardabweichung gehört dazu?",
+        "answers": [
+            "2",
+            "4",
+            "8",
+            "256"
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Ein Modell sagt für eine Person einen Wert von 72 voraus. Beobachtet wurden 80. Wie groß ist das Residuum?",
+        "answers": [
+            "−8",
+            "+8",
+            "72",
+            "152"
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Ein Modell sagt 95 Punkte voraus, tatsächlich werden 88 Punkte beobachtet. Das Residuum beträgt:",
+        "answers": [
+            "+7",
+            "−7",
+            "+88",
+            "−95"
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Was bedeutet ein Residuum von 0?",
+        "answers": [
+            "Der Mittelwert beträgt 0.",
+            "Die Beobachtung stimmt exakt mit der Vorhersage überein.",
+            "Die Standardabweichung beträgt 0.",
+            "Der p-Wert beträgt 0."
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Ein positives Residuum bedeutet:",
+        "answers": [
+            "Die beobachtete Ausprägung liegt über der Vorhersage.",
+            "Die beobachtete Ausprägung liegt unter der Vorhersage.",
+            "Beobachtung und Vorhersage sind identisch.",
+            "Die Person liegt unter dem Mittelwert."
+        ],
+        "correct": 0
+    },
+    {
+        "question": "Welche Aussage unterscheidet SS und SSres korrekt?",
+        "answers": [
+            "SS betrachtet den Abstand zum Median, SSres den Abstand zum Modus.",
+            "SS betrachtet den Abstand zum Mittelwert, SSres den Abstand zur Modellvorhersage.",
+            "SS beschreibt Populationen, SSres nur nominale Variablen.",
+            "SSres wird immer kleiner als 0."
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Eine Verteilung beantwortet unter anderem die Frage, wie häufig bestimmte Werte vorkommen. Welche drei Perspektiven sind besonders wichtig?",
+        "answers": [
+            "Form, Lage und Streuung",
+            "Hypothese, p-Wert und Signifikanz",
+            "UV, AV und Kontrollvariable",
+            "Population, Stichprobe und Parameter"
+        ],
+        "correct": 0
+    },
+    {
+        "question": "Welche Beschreibung passt zu einer idealen Normalverteilung?",
+        "answers": [
+            "Stark asymmetrisch mit langem rechten Schwanz",
+            "Symmetrisch und glockenförmig",
+            "Ausschließlich aus zwei Werten bestehend",
+            "Immer linksschief"
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Bei einer idealen Normalverteilung mit M = 100 und SD = 15 liegen ungefähr 95 % der Werte in welchem Bereich?",
+        "answers": [
+            "70 bis 130",
+            "85 bis 115",
+            "55 bis 145",
+            "40 bis 160"
+        ],
+        "correct": 0
+    },
+    {
+        "question": "Bei derselben Verteilung liegen ungefähr 68 % der Werte zwischen:",
+        "answers": [
+            "55 und 145",
+            "70 und 130",
+            "85 und 115",
+            "90 und 110"
+        ],
+        "correct": 2
+    },
+    {
+        "question": "Eine Einkommensverteilung enthält sehr viele Personen mit relativ niedrigem Einkommen und wenige Personen mit extrem hohen Einkommen. Wie ist die Verteilung wahrscheinlich geformt?",
+        "answers": [
+            "Rechtsschief",
+            "Linksschief",
+            "Perfekt symmetrisch",
+            "Ohne Streuung"
+        ],
+        "correct": 0
+    },
+    {
+        "question": "Eine Prüfungsverteilung weist viele sehr hohe Werte und wenige extrem niedrige Werte auf. Welcher Schwanz ist wahrscheinlich länger?",
+        "answers": [
+            "Der rechte",
+            "Der linke",
+            "Beide sind gleich lang",
+            "Kein Schwanz ist vorhanden"
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Welche Bedeutung hat eine negative Skewness?",
+        "answers": [
+            "Rechtsschiefe",
+            "Linksschiefe",
+            "Perfekte Normalverteilung",
+            "Keine Streuung"
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Eine Variable weist Skewness = −1,40 auf. Wie wird sie nach der vorgegebenen Einteilung klassifiziert?",
+        "answers": [
+            "Ungefähr symmetrisch",
+            "Mäßig linksschief",
+            "Deutlich/stark linksschief",
+            "Mäßig rechtsschief"
+        ],
+        "correct": 2
+    },
+    {
+        "question": "Eine Variable weist Skewness = +0,68 auf. Welche Einordnung ist korrekt?",
+        "answers": [
+            "Mäßig rechtsschief",
+            "Stark linksschief",
+            "Ungefähr symmetrisch",
+            "Mäßig linksschief"
+        ],
+        "correct": 0
+    },
+    {
+        "question": "Eine Verteilung hat Kurtosis = 3,8. Wie groß ist der Exzess?",
+        "answers": [
+            "−0,8",
+            "0,8",
+            "3,8",
+            "6,8"
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Ein positiver Exzess spricht für:",
+        "answers": [
+            "Eine flachere Verteilung mit leichteren Tails",
+            "Eine leptokurtischere Verteilung mit spitzerem Gipfel und schwereren Tails",
+            "Eine ausschließlich linksschiefe Verteilung",
+            "Eine Verteilung ohne Extremwerte"
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Ein Datensatz enthält einen extremen Ausreißer. Welches Paar ist typischerweise robuster?",
+        "answers": [
+            "Mean + SD",
+            "Median + IQR",
+            "Mean + Range",
+            "SS + Varianz"
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Warum reagieren Mean und Standardabweichung stärker auf extreme Werte?",
+        "answers": [
+            "Weil sie Extremwerte gar nicht berücksichtigen.",
+            "Weil große Abweichungen bei ihrer Berechnung stärker ins Gewicht fallen.",
+            "Weil sie nur Q1 und Q3 verwenden.",
+            "Weil sie ausschließlich nominale Daten verwenden."
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Eine Variable ist stark schief und enthält einen extremen Ausreißer. Welche Zusammenfassung ist am sinnvollsten?",
+        "answers": [
+            "Median und IQR",
+            "Mean und SD",
+            "Modus und Range",
+            "Nur der Mittelwert"
+        ],
+        "correct": 0
+    },
+    {
+        "question": "Eine Studentin erreicht in einem Test 84 Punkte. Der Mittelwert beträgt 70, die SD 7. Wie groß ist ihr z-Score?",
+        "answers": [
+            "1",
+            "2",
+            "7",
+            "14"
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Was bedeutet ein z-Score von +2?",
+        "answers": [
+            "Der Rohwert liegt 2 Punkte über dem Mittelwert.",
+            "Der Rohwert liegt 2 Standardabweichungen über dem Mittelwert.",
+            "Der Mittelwert ist 2.",
+            "Die SD beträgt 2 Punkte."
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Was bedeutet ein z-Score von −1,5?",
+        "answers": [
+            "1,5 Punkte unter dem Minimum",
+            "1,5 Standardabweichungen unter dem Mittelwert",
+            "1,5 Standardabweichungen über dem Mittelwert",
+            "Der Rohwert ist −1,5"
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Welche Formel beschreibt den z-Score?",
+        "answers": [
+            "z = (xᵢ − x̄ ) / s",
+            "z = x̄  / s²",
+            "z = SS / n",
+            "z = Q3 − Q1"
+        ],
+        "correct": 0
+    },
+    {
+        "question": "Eine Person hat in zwei unterschiedlichen Tests folgende Ergebnisse: Test A: z = +1,2 Test B: z = −0,4 In welchem Test liegt die Person relativ zur jeweiligen Gruppe höher?",
+        "answers": [
+            "Test A",
+            "Test B",
+            "In beiden gleich",
+            "Das lässt sich mit z-Scores nicht vergleichen"
+        ],
+        "correct": 0
+    },
+    {
+        "question": "Ein z-Score von 0 bedeutet:",
+        "answers": [
+            "Der Rohwert ist 0.",
+            "Der Rohwert entspricht dem Mittelwert.",
+            "Die Standardabweichung ist 0.",
+            "Die Variable ist nominalskaliert."
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Wie sind die Parameter der Standardnormalverteilung definiert? ⑭",
+        "answers": [
+            "Mittelwert = 0 und SD = 1",
+            "Mittelwert = 1 und SD = 0",
+            "Mittelwert = 100 und SD = 15",
+            "Mittelwert = 50 und SD = 10"
+        ],
+        "correct": 0
+    },
+    {
+        "question": "Bei z = +2 liegen ungefähr wie viele Prozent der Werte links von diesem Wert?",
+        "answers": [
+            "2,3 %",
+            "50 %",
+            "84,1 %",
+            "97,7 %"
+        ],
+        "correct": 3
+    },
+    {
+        "question": "Ein Test hat M = 80 und SD = 8. Welche Person hat den höheren standardisierten Wert?",
+        "answers": [
+            "Person A: 88 Punkte",
+            "Person B: 72 Punkte",
+            "Beide haben denselben z-Score",
+            "Das hängt ausschließlich von der Stichprobengröße ab."
+        ],
+        "correct": 0
+    },
+    {
+        "question": "Eine Universität möchte Aussagen über alle eingeschriebenen Studierenden treffen, untersucht aber nur 500 Personen. Was ist die Population?",
+        "answers": [
+            "Die 500 untersuchten Personen",
+            "Alle eingeschriebenen Studierenden",
+            "Nur die Personen mit vollständigen Daten",
+            "Nur die Personen mit hohem Studienerfolg"
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Was ist der Unterschied zwischen einem Populationsparameter und einem Stichprobenkennwert?",
+        "answers": [
+            "Der Parameter beschreibt die Stichprobe, der Kennwert die Population.",
+            "Der Parameter ist ein Wert der Population, der Kennwert wird aus der Stichprobe berechnet.",
+            "Beide Begriffe bezeichnen immer exakt dasselbe.",
+            "Ein Stichprobenkennwert kann nicht numerisch sein."
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Drei zufällig gezogene Stichproben aus derselben Population liefern Mittelwerte von 61,2; 63,0 und 62,1. Was illustrieren diese unterschiedlichen Mittelwerte?",
+        "answers": [
+            "Sampling Variation",
+            "Operationalisierung",
+            "Kurtosis",
+            "Residuen"
+        ],
+        "correct": 0
+    },
+    {
+        "question": "Das tatsächliche Populationsmittel beträgt μ = 70. Eine Stichprobe liefert x̄ = 67. Wie groß ist der Sampling Error?",
+        "answers": [
+            "+3",
+            "−3",
+            "3,5",
+            "−70"
+        ],
+        "correct": 0
+    },
+    {
+        "question": "Was beschreibt der zentrale Grenzwertsatz in diesem Zusammenhang?",
+        "answers": [
+            "Jede einzelne Beobachtung ist normalverteilt.",
+            "Die Population muss immer normalverteilt sein.",
+            "Die Verteilung von Stichprobenmittelwerten wird bei ausreichend großen Stichproben ungefähr normal.",
+            "Große Stichproben haben keine Streuung."
+        ],
+        "correct": 2
+    },
+    {
+        "question": "Für eine Stichprobe gilt s = 12 und n = 36. Wie groß ist der Standardfehler des Mittelwerts?",
+        "answers": [
+            "0,33",
+            "2",
+            "6",
+            "12"
+        ],
+        "correct": 1
+    },
+    {
+        "question": "Für eine Studie wird ein Mittelwert von 50 mit SE = 2 berichtet. Der verwendete kritische Wert beträgt 1,96. Welches 95%-Konfidenzintervall ergibt sich?",
+        "answers": [
+            "46,08 bis 53,92",
+            "48,04 bis 51,96",
+            "48,00 bis 52,00",
+            "49,02 bis 50,98"
+        ],
+        "correct": 0
+    }
+];
+
+const STORAGE_KEY = "pruefungscoach_progress_v1";
+const letters = ["A", "B", "C", "D"];
+let progress = loadProgress();
+let activeCategory = "learn";
+let practiceIds = [];
+let practiceIndex = 0;
+let practiceAnswered = {};
+let examQuestions = [];
+let examIndex = 0;
+let examAnswers = [];
+let examSelection = null;
+
+function loadProgress() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (saved && Array.isArray(saved.mastered) && Array.isArray(saved.wrong) && Array.isArray(saved.examWrong)) {
+      // Nur Antworten aus dem Lernmodus zählen für Kategorie 1.
+      // So werden auch Prüfungsversuche aus älteren Versionen nicht als Lernversuch gewertet.
+      const attempted = [...new Set([...saved.mastered, ...saved.wrong])];
+      return {
+        mastered: new Set(saved.mastered),
+        wrong: new Set(saved.wrong),
+        examWrong: new Set(saved.examWrong),
+        attempted: new Set(attempted)
+      };
+    }
+  } catch (error) {}
+  return { mastered: new Set(), wrong: new Set(), examWrong: new Set(), attempted: new Set() };
+}
+function saveProgress() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({
+    mastered: [...progress.mastered],
+    wrong: [...progress.wrong],
+    examWrong: [...progress.examWrong],
+    attempted: [...progress.attempted]
+  }));
+}
+function questionById(id) { return questions[id]; }
+
+function categoryIds(category) {
+  switch (category) {
+    case "learn": return questions.map((_, i) => i).filter(i => !progress.attempted.has(i));
+    case "correct": return [...progress.mastered].sort((a,b) => a-b);
+    case "wrong": return [...progress.wrong].filter(i => !progress.mastered.has(i)).sort((a,b) => a-b);
+    case "examWrong": return [...progress.examWrong].sort((a,b) => a-b);
+    default: return [];
+  }
+}
+function updateDashboard() {
+  const learned = progress.mastered.size;
+  const unanswered = questions.length - progress.attempted.size;
+  document.getElementById("statTotal").textContent = questions.length;
+  document.getElementById("statLearned").textContent = learned;
+  document.getElementById("statProgress").textContent = Math.round(learned / questions.length * 100) + " %";
+  document.getElementById("countLearn").textContent = unanswered;
+  document.getElementById("countCorrect").textContent = learned;
+  document.getElementById("countWrong").textContent = categoryIds("wrong").length;
+  document.getElementById("countExamWrong").textContent = categoryIds("examWrong").length;
+}
+function hideAllViews() {
+  ["home","categoryView","practiceView","examView","examResult"].forEach(id => document.getElementById(id).classList.add("hidden"));
+}
+function goHome() {
+  hideAllViews();
+  document.getElementById("home").classList.remove("hidden");
+  updateDashboard();
+}
+function openCategory(category) {
+  activeCategory = category;
+  const config = {
+    learn: ["1. Noch unbeantwortete Fragen", "Hier werden ausschließlich Fragen angezeigt, die du noch nie beantwortet hast."],
+    correct: ["2. Richtig beantwortete Fragen", "Diese Fragen hast du bereits richtig beantwortet. Du kannst sie jederzeit wiederholen."],
+    wrong: ["3. Falsch beantwortete Fragen", "Beantworte eine Frage hier richtig, damit sie in die Kategorie „Richtig beantwortet“ verschoben wird."],
+    examWrong: ["5. Prüfungsfehler", "Beantworte eine Frage richtig, damit sie aus dieser Fehlerliste verschwindet und als gelernt gilt."]
+  }[category];
+  document.getElementById("categoryTitle").textContent = config[0];
+  document.getElementById("categoryDescription").textContent = config[1];
+  const list = document.getElementById("questionList");
+  list.replaceChildren();
+  const ids = categoryIds(category);
+  if (!ids.length) {
+    const empty = document.createElement("div");
+    empty.className = "empty";
+    const strong = document.createElement("strong");
+    strong.textContent = "Hier ist alles erledigt!";
+    empty.append(strong, document.createTextNode(category === "learn" ? "Du hast bereits alle Fragen mindestens einmal beantwortet." : "Aktuell befinden sich keine Fragen in dieser Kategorie."));
+    list.appendChild(empty);
+  } else {
+    ids.forEach(id => {
+      const button = document.createElement("button");
+      button.className = "question-row";
+      const number = document.createElement("span");
+      number.className = "q-number";
+      number.textContent = id + 1;
+      const title = document.createElement("span");
+      title.className = "q-title";
+      title.textContent = questionById(id).question;
+      const arrow = document.createElement("span");
+      arrow.className = "q-arrow";
+      arrow.textContent = "›";
+      button.append(number, title, arrow);
+      button.onclick = () => startPractice(category, id);
+      list.appendChild(button);
+    });
+  }
+  hideAllViews();
+  document.getElementById("categoryView").classList.remove("hidden");
+}
+function startPractice(category, selectedId) {
+  activeCategory = category;
+  practiceIds = categoryIds(category);
+  if (selectedId !== undefined && !practiceIds.includes(selectedId)) practiceIds.unshift(selectedId);
+  practiceIndex = Math.max(0, practiceIds.indexOf(selectedId));
+  practiceAnswered = {};
+  hideAllViews();
+  document.getElementById("practiceView").classList.remove("hidden");
+  document.getElementById("practiceMode").textContent = category === "examWrong" ? "PRÜFUNGSFEHLER" : "LERNMODUS";
+  document.getElementById("practiceHeading").textContent = ({
+    learn:"Noch zu lernen", correct:"Wiederholung", wrong:"Fehlertraining", examWrong:"Prüfungsfehler"
+  })[category];
+  renderPractice();
+}
+function renderPractice() {
+  const id = practiceIds[practiceIndex];
+  const q = questionById(id);
+  document.getElementById("practiceCounter").textContent = "Frage " + (practiceIndex + 1) + " von " + practiceIds.length;
+  document.getElementById("practiceScore").textContent = "Frage " + (id + 1) + " aus dem Fragenkatalog";
+  document.getElementById("practiceProgress").style.width = ((practiceIndex + 1) / practiceIds.length * 100) + "%";
+  document.getElementById("questionText").textContent = q.question;
+  document.getElementById("practiceBack").disabled = practiceIndex === 0;
+  document.getElementById("practiceNext").textContent = practiceIndex === practiceIds.length - 1 ? "Zur Übersicht" : "Nächste Frage";
+  const chosen = practiceAnswered[id];
+  const box = document.getElementById("answerOptions");
+  box.replaceChildren();
+  q.answers.forEach((answer, index) => {
+    const button = document.createElement("button");
+    button.className = "answer";
+    const letter = document.createElement("span");
+    letter.className = "letter";
+    letter.textContent = letters[index];
+    const text = document.createElement("span");
+    text.textContent = answer;
+    button.append(letter, text);
+    if (chosen !== undefined) {
+      button.disabled = true;
+      if (index === q.correct) button.classList.add("correct");
+      else if (index === chosen) button.classList.add("wrong");
+    } else {
+      button.onclick = () => answerPractice(id, index);
+    }
+    box.appendChild(button);
+  });
+  const feedback = document.getElementById("practiceFeedback");
+  feedback.className = "feedback";
+  if (chosen !== undefined) {
+    const right = chosen === q.correct;
+    feedback.textContent = right ? "✓ Richtig! Diese Frage ist jetzt als gelernt markiert." : "✗ Leider falsch. Die richtige Antwort ist " + letters[q.correct] + ").";
+    feedback.classList.add(right ? "good" : "bad");
+  } else feedback.textContent = "Wähle die richtige Antwort aus.";
+}
+function answerPractice(id, answer) {
+  const q = questionById(id);
+  practiceAnswered[id] = answer;
+  progress.attempted.add(id);
+  if (answer === q.correct) {
+    progress.mastered.add(id);
+    progress.wrong.delete(id);
+    progress.examWrong.delete(id);
+  } else {
+    progress.mastered.delete(id);
+    progress.wrong.add(id);
+  }
+  saveProgress();
+  renderPractice();
+  updateDashboard();
+}
+function previousPractice() {
+  if (practiceIndex > 0) { practiceIndex--; renderPractice(); }
+}
+function nextPractice() {
+  if (practiceIndex < practiceIds.length - 1) { practiceIndex++; renderPractice(); }
+  else returnToCategory();
+}
+function returnToCategory() { openCategory(activeCategory); }
+function cancelPractice() { openCategory(activeCategory); }
+
+function startExam() {
+  if (questions.length < 30) { alert("Für eine Prüfungssimulation werden mindestens 30 Fragen benötigt."); return; }
+  examQuestions = questions.map((_, i) => i).sort(() => Math.random() - 0.5).slice(0, 30);
+  examIndex = 0;
+  examAnswers = new Array(30).fill(null);
+  examSelection = null;
+  hideAllViews();
+  document.getElementById("examView").classList.remove("hidden");
+  renderExam();
+}
+function renderExam(resetSelection = true) {
+  if (resetSelection) examSelection = examAnswers[examIndex];
+  const id = examQuestions[examIndex];
+  const q = questionById(id);
+  document.getElementById("examCounter").textContent = "Frage " + (examIndex + 1) + " von 30";
+  document.getElementById("examProgress").style.width = ((examIndex + 1) / 30 * 100) + "%";
+  document.getElementById("examQuestion").textContent = q.question;
+  document.getElementById("examBack").disabled = examIndex === 0;
+  document.getElementById("examNext").textContent = examIndex === 29 ? "Prüfung abgeben" : "Weiter";
+  const box = document.getElementById("examAnswers");
+  box.replaceChildren();
+  q.answers.forEach((answer, index) => {
+    const button = document.createElement("button");
+    button.className = "answer";
+    const letter = document.createElement("span");
+    letter.className = "letter";
+    letter.textContent = letters[index];
+    const text = document.createElement("span");
+    text.textContent = answer;
+    button.append(letter, text);
+    if (examSelection === index) button.classList.add("selected");
+    button.onclick = () => {
+      examSelection = index;
+      renderExam(false);
+    };
+    box.appendChild(button);
+  });
+  document.getElementById("examFeedback").textContent = examSelection === null ? "Bitte wähle eine Antwort aus." : "Antwort ausgewählt. Erst mit „Weiter“ wird sie übernommen.";
+}
+function previousExam() { if (examIndex > 0) { examIndex--; renderExam(); } }
+function nextExam() {
+  if (examSelection === null) {
+    document.getElementById("examFeedback").textContent = "Bitte wähle zuerst eine Antwort aus.";
+    return;
+  }
+  // Erst beim Klick auf „Weiter“ wird die aktuell ausgewählte Antwort verbindlich übernommen.
+  examAnswers[examIndex] = examSelection;
+  if (examIndex < 29) { examIndex++; renderExam(); }
+  else finishExam();
+}
+function cancelExam() {
+  // Ein Abbruch beendet nur den laufenden Versuch und verändert keinen Lernfortschritt.
+  examQuestions = [];
+  examAnswers = [];
+  examSelection = null;
+  goHome();
+}
+function finishExam() {
+  let correct = 0;
+  const wrongIds = [];
+  examQuestions.forEach((id, index) => {
+    // Prüfungssimulationen zählen nicht als Lernversuch und verändern Kategorie 1 nicht.
+    if (examAnswers[index] === questionById(id).correct) correct++;
+    else {
+      wrongIds.push(id);
+      progress.examWrong.add(id);
+    }
+  });
+  const incorrect = 30 - correct;
+  const percent = Math.round(correct / 30 * 100);
+  saveProgress();
+  hideAllViews();
+  document.getElementById("examResult").classList.remove("hidden");
+  document.getElementById("resultPercent").textContent = percent + " %";
+  document.getElementById("resultHeading").textContent = percent >= 80 ? "Sehr gut gemacht!" : "Weiter üben lohnt sich!";
+  document.getElementById("resultSummary").textContent = "Du hast " + correct + " von 30 Fragen richtig beantwortet.";
+  document.getElementById("resultCorrect").textContent = correct;
+  document.getElementById("resultIncorrect").textContent = incorrect;
+  const review = document.getElementById("examWrongReview");
+  review.replaceChildren();
+  const heading = document.createElement("h3");
+  heading.textContent = wrongIds.length ? "Diese Fragen sind in deinen Prüfungsfehlern gelandet:" : "Perfekt – keine Prüfungsfehler!";
+  review.appendChild(heading);
+  wrongIds.forEach(id => {
+    const item = document.createElement("div");
+    item.className = "review-item";
+    item.textContent = "Frage " + (id + 1) + ": " + questionById(id).question;
+    review.appendChild(item);
+  });
+  updateDashboard();
+}
+
+function validateQuestions() {
+  if (!Array.isArray(questions) || questions.length === 0) {
+    alert("Es wurden keine Fragen gefunden.");
+    return false;
+  }
+  for (let i = 0; i < questions.length; i++) {
+    const q = questions[i];
+    if (!q.question || !Array.isArray(q.answers) || q.answers.length !== 4 ||
+        !Number.isInteger(q.correct) || q.correct < 0 || q.correct > 3) {
+      alert("Bei Frage " + (i + 1) + " stimmt die Struktur nicht. Bitte prüfe den Fragenkatalog.");
+      return false;
+    }
+  }
+  return true;
+}
+
+if (validateQuestions()) {
+  updateDashboard();
+} else {
+  document.getElementById("home").innerHTML = "<div class='panel'>Der Fragenkatalog konnte nicht geladen werden.</div>";
+}
+</script>
+</body>
+</html>
